@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente Pessoal - Painel de Rotina & Finanças</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <style>
+        .htmx-indicator {
+            display: none;
+        }
+
+        .htmx-request .htmx-indicator, .htmx-request.htmx-indicator {
+            display: inline-flex;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-6">
+<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Coluna Esquerda (2/3): Painel Dinâmico (Tarefas / Finanças) -->
+    <div class="lg:col-span-2 space-y-6">
+        <header class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-4 gap-3">
+            <div>
+                <h1 class="text-2xl font-bold text-emerald-400">Assistente Pessoal</h1>
+                <p class="text-sm text-slate-400">Data: {todayBr}</p>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button id="btn-tab-tasks"
+                        type="button"
+                        hx-get="/panel/tasks"
+                        hx-target="#main-panel"
+                        onclick="setActiveTab('tasks')"
+                        class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white transition cursor-pointer">
+                    Tarefas
+                </button>
+                <button id="btn-tab-finance"
+                        type="button"
+                        hx-get="/panel/finance"
+                        hx-target="#main-panel"
+                        onclick="setActiveTab('finance')"
+                        class="px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+                    Finanças
+                </button>
+            </div>
+        </header>
+
+        <div id="main-panel" class="space-y-6">
+            {#include fragments/tasks-panel.html /}
+        </div>
+    </div>
+
+    <!-- Coluna Direita (1/3): Agente Coordenador IA -->
+    <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 flex flex-col h-[82vh]">
+        <div class="border-b border-slate-800 pb-3 mb-3">
+            <h2 class="text-lg font-semibold text-emerald-400">Agente Coordenador</h2>
+            <p class="text-xs text-slate-400">Orquestrador local via Ollama</p>
+        </div>
+
+        <!-- Histórico do Chat -->
+        <div id="chat-history" class="flex-1 overflow-y-auto space-y-2 pr-1 mb-4">
+            <div class="bg-slate-800/50 border border-slate-800 rounded-lg p-3 text-xs text-slate-400 space-y-1">
+                <p class="font-semibold text-slate-300">Exemplos de comandos:</p>
+                <p>• "Agenda revisão do projeto hoje das 19:00 às 19:45"</p>
+                <p>• "Registra um gasto variável de R$ 38,50 com almoço hoje"</p>
+                <p>• "Quais tarefas tenho pendentes hoje?"</p>
+                <p>• "Como está meu orçamento e meus gastos deste mês?"</p>
+            </div>
+        </div>
+
+        <!-- Indicador de Processamento -->
+        <div id="ai-loading" class="htmx-indicator items-center gap-2 text-xs text-emerald-400 mb-2">
+            <svg class="animate-spin h-4 w-4 text-emerald-400" xmlns="http://www.w3.org/2000/svg" fill="none"
+                 viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span>Agente raciocinando e consultando ferramentas...</span>
+        </div>
+
+        <!-- Input do Chat -->
+        <form hx-post="/chat"
+              hx-target="#chat-history"
+              hx-swap="afterbegin"
+              hx-indicator="#ai-loading"
+              hx-on-htmx-after-request="if(event.detail.successful) this.reset()"
+              class="flex gap-2">
+            <input type="text" name="message" placeholder="Fale com o agente..." required
+                   class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+            <button type="submit"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer">
+                Enviar
+            </button>
+        </form>
+    </div>
+
+</div>
+
+<script>
+    function setActiveTab(tab) {
+        const btnTasks = document.getElementById('btn-tab-tasks');
+        const btnFinance = document.getElementById('btn-tab-finance');
+
+        const activeClasses = ['bg-emerald-600', 'text-white'];
+        const inactiveClasses = ['text-slate-300', 'hover:text-white'];
+
+        if (tab === 'tasks') {
+            btnTasks.classList.add(...activeClasses);
+            btnTasks.classList.remove(...inactiveClasses);
+            btnFinance.classList.remove(...activeClasses);
+            btnFinance.classList.add(...inactiveClasses);
+        } else {
+            btnFinance.classList.add(...activeClasses);
+            btnFinance.classList.remove(...inactiveClasses);
+            btnTasks.classList.remove(...activeClasses);
+            btnTasks.classList.add(...inactiveClasses);
+        }
+    }
+
+    function applyCategoryColors() {
+        document.querySelectorAll('.cat-badge').forEach(el => {
+            const hex = el.dataset.color || '#10b981';
+            el.style.color = hex;
+            el.style.borderColor = hex + '55';
+            if (el.classList.contains('cat-badge-filled')) {
+                el.style.backgroundColor = hex + '20';
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', applyCategoryColors);
+    document.body.addEventListener('htmx:afterSwap', applyCategoryColors);
+</script>
+</body>
+</html>

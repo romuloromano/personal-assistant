@@ -1,0 +1,150 @@
+<div id="finance-panel" class="space-y-6">
+    <!-- Barra de Filtro Histórico (Mês/Ano) -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-3">
+        <div class="text-sm text-slate-300 font-medium">
+            Período exibido: <span class="text-emerald-400 font-semibold">{selectedMonthBr}</span>
+        </div>
+        <form hx-get="/panel/finance" hx-target="#main-panel" class="flex items-center gap-2">
+            <input type="month"
+                   name="month"
+                   value="{selectedMonth}"
+                   class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-emerald-500"/>
+            <button type="submit"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition cursor-pointer">
+                Buscar
+            </button>
+        </form>
+    </div>
+
+    <!-- Cards de Resumo Financeiro -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Orçamento Mensal</p>
+            <p class="text-xl font-bold text-slate-100 mt-1">R$ {monthlyBudget}</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Ganhos Extras</p>
+            <p class="text-xl font-bold text-emerald-400 mt-1">R$ {extraIncome}</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Total de Gastos</p>
+            <p class="text-xl font-bold text-rose-400 mt-1">R$ {totalExpenses}</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Saldo Restante</p>
+            <p class="text-xl font-bold {#if isPositive}text-emerald-400{#else}text-rose-400{/if} mt-1">
+                R$ {difference}
+            </p>
+        </div>
+    </div>
+
+    <!-- Formulário: Definir Orçamento do Mês -->
+    <form hx-post="/finance/budget"
+          hx-target="#main-panel"
+          class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm text-slate-300 font-medium">Atualizar orçamento mensal (R$):</div>
+        <div class="flex items-center gap-2">
+            <input type="number" step="0.01" name="budget" value="{monthlyBudget}" required
+                   class="w-36 bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-emerald-500"/>
+            <button type="submit"
+                    class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition cursor-pointer">
+                Salvar
+            </button>
+        </div>
+    </form>
+
+    <!-- Formulário: Novo Lançamento -->
+    <form hx-post="/finance"
+          hx-target="#main-panel"
+          hx-on-htmx-after-request="if(event.detail.successful) this.reset()"
+          class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h3 class="text-sm font-semibold text-emerald-400">Novo Lançamento</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input type="text" name="description" placeholder="Descrição (ex: Almoço)" required
+                   class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"/>
+            <input type="number" step="0.01" name="amount" placeholder="Valor (R$)" required
+                   class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"/>
+            <input type="date" name="date" value="{today}" required
+                   class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"/>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <select name="kind" required
+                    class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500">
+                <option value="VARIAVEL">Gasto Variável</option>
+                <option value="FIXO">Gasto Fixo</option>
+                <option value="GANHO">Ganho Extra</option>
+            </select>
+            <input type="text" name="category" placeholder="Categoria (ex: Alimentação)" list="fin-categories"
+                   class="bg-slate-800 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"/>
+            <datalist id="fin-categories">
+                {#for cat in finCategories}
+                <option value="{cat}"></option>
+                {/for}
+            </datalist>
+            <button type="submit"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+                Registrar
+            </button>
+        </div>
+    </form>
+
+    <!-- Lista de Lançamentos do Mês -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-200">Lançamentos de {selectedMonthBr}</h3>
+            <span class="text-xs text-slate-400">{entries.size} registro(s)</span>
+        </div>
+
+        {#if entries.isEmpty}
+        <div class="p-8 text-center text-sm text-slate-400">
+            Nenhum lançamento encontrado para <span class="text-slate-200 font-medium">{selectedMonthBr}</span>.
+        </div>
+        {#else}
+        <div class="divide-y divide-slate-800">
+            {#for entry in entries}
+            <div class="px-4 py-3 flex items-center justify-between hover:bg-slate-800/40 transition">
+                <div>
+                    <p class="text-sm font-medium text-slate-100">{entry.description}</p>
+                    <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
+                        <span>{entry.entryDate.dayOfMonth}/{entry.entryDate.monthValue}/{entry.entryDate.year}</span>
+                        <span>•</span>
+                        <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+                            {entry.category} ({entry.expenseNature})
+                        </span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm font-semibold {#if entry.type == 'INCOME'}text-emerald-400{#else}text-rose-400{/if}">
+                        {#if entry.type == 'INCOME'}+{#else}-{/if} R$ {entry.amount}
+                    </span>
+                    <button hx-delete="/finance/{entry.id}"
+                            hx-target="#main-panel"
+                            hx-confirm="Excluir este lançamento?"
+                            class="text-xs text-slate-400 hover:text-rose-400 transition cursor-pointer">
+                        Excluir
+                    </button>
+                </div>
+            </div>
+            {/for}
+        </div>
+        {/if}
+    </div>
+</div>
+
+<script>
+    (function formatDatesBr() {
+        document.querySelectorAll('#finance-panel .br-date').forEach(el => {
+            const m = el.textContent.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (m) el.textContent = m[3] + '/' + m[2] + '/' + m[1];
+        });
+        document.querySelectorAll('#finance-panel .br-month').forEach(el => {
+            const m = el.textContent.trim().match(/^(\d{4})-(\d{2})$/);
+            if (m) el.textContent = m[2] + '/' + m[1];
+        });
+    })();
+</script>

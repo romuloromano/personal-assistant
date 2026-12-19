@@ -1,0 +1,47 @@
+<div class="space-y-2.5">
+    {#if tasks.isEmpty}
+    <p class="text-slate-400 text-sm italic py-4 text-center">Nenhuma tarefa agendada para hoje.</p>
+    {#else}
+    {#for task in tasks}
+    <div class="flex items-start justify-between p-3.5 rounded-lg bg-slate-800/80 border border-slate-700 hover:border-slate-600 transition">
+        <div class="flex items-start gap-3">
+            {#if task.completed}
+            <input type="checkbox"
+                   checked
+                   hx-post="/tasks/{task.id}/toggle"
+                   hx-target="#task-container"
+                   class="mt-1 w-5 h-5 rounded accent-emerald-500 cursor-pointer"/>
+            {#else}
+            <input type="checkbox"
+                   hx-post="/tasks/{task.id}/toggle"
+                   hx-target="#task-container"
+                   class="mt-1 w-5 h-5 rounded accent-emerald-500 cursor-pointer"/>
+            {/if}
+
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    {#if task.completed}
+                    <p class="font-medium line-through text-slate-500">{task.title}</p>
+                    {#else}
+                    <p class="font-medium text-slate-100">{task.title}</p>
+                    {/if}
+
+                    <span class="cat-badge cat-badge-filled text-[11px] px-2 py-0.5 rounded-full font-semibold border"
+                          data-color="{task.category.colorHex}">
+                            {task.category.name}
+                        </span>
+                </div>
+
+                <div class="text-xs text-slate-400 mt-1">
+                    <span>{task.startTime.toLocalTime} - {task.endTime.toLocalTime}</span>
+                    {#if !task.metadata.isEmpty}
+                    <span class="text-slate-500 mx-1">•</span>
+                    <span class="text-slate-300">{task.metadata.get('detalhes')}</span>
+                    {/if}
+                </div>
+            </div>
+        </div>
+    </div>
+    {/for}
+    {/if}
+</div>
