@@ -1,3 +1,5 @@
+[🇺🇸 Read this in English](README.en.md)
+
 # Assistente Pessoal (Rotina & Finanças)
 
 Aplicação desktop/web local para gerenciamento de rotina diária, finanças pessoais e orquestração por Inteligência
